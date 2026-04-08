@@ -1,0 +1,54 @@
+{
+  "account": "Capital One SavorOne CC x8521",
+  "type": "credit_card",
+  "credit_limit": 300.00,
+  "apr": 28.99,
+  "annual_fee": 39.00,
+  "statements": [
+    {
+      "period": "2026-01-31 to 2026-02-24",
+      "previous_balance": 0.00,
+      "payments": 292.08,
+      "transactions_total": 536.71,
+      "fees": 39.00,
+      "interest": 0.00,
+      "new_balance": 283.63,
+      "available_credit": 16.37,
+      "due_date": "2026-03-21"
+    },
+    {
+      "period": "2026-02-25 to 2026-03-27",
+      "previous_balance": 283.63,
+      "payments": 402.63,
+      "transactions_total": 275.36,
+      "fees": 0.00,
+      "interest": 5.85,
+      "new_balance": 162.21,
+      "available_credit": 137.79,
+      "due_date": "2026-04-21"
+    }
+  ],
+  "transactions": [
+    {"date": "2026-02-12", "description": "CAPITAL ONE MEMBER FEE", "amount": -39.00, "category": "Fee"},
+    {"date": "2026-02-12", "description": "PUBLIX #567 FT PIERCE FL", "amount": -43.13, "category": "Groceries"},
+    {"date": "2026-02-13", "description": "DUNKIN #353506 PORT SAINT LU FL", "amount": -4.12, "category": "Coffee"},
+    {"date": "2026-02-13", "description": "PUBLIX #855 PORT ST LUCIE FL", "amount": -36.43, "category": "Groceries"},
+    {"date": "2026-02-13", "description": "SHELL OIL 12817456002 PORT SAINT LU FL", "amount": -17.11, "category": "Gas"},
+    {"date": "2026-02-13", "description": "THE HOME DEPOT #6376 PORT ST. LUCIE FL", "amount": -51.32, "category": "Home Improvement"},
+    {"date": "2026-02-15", "description": "PUBLIX #567 FT PIERCE FL", "amount": -32.75, "category": "Groceries"},
+    {"date": "2026-02-15", "description": "PUBLIX #567 FT PIERCE FL", "amount": -68.22, "category": "Groceries"},
+    {"date": "2026-02-20", "description": "Payment received", "amount": 292.08, "category": "Payment"},
+    {"date": "2026-02-21", "description": "WM SUPERCENTER #973 FORT PIERCE FL", "amount": -42.77, "category": "Groceries"},
+    {"date": "2026-02-21", "description": "PUBLIX #567 FT PIERCE FL", "amount": -98.51, "category": "Groceries"},
+    {"date": "2026-02-21", "description": "DUNKIN #302942 Q35 FT PIERCE FL", "amount": -4.93, "category": "Coffee"},
+    {"date": "2026-02-22", "description": "TST*CASA AMIGOS - NEW BOSTON FL", "amount": -14.45, "category": "Dining"},
+    {"date": "2026-02-22", "description": "TST*CASA AMIGOS - NEW BOSTON FL", "amount": -17.15, "category": "Dining"},
+    {"date": "2026-02-22", "description": "TST*CASA AMIGOS - NEW BOSTON FL", "amount": -64.13, "category": "Dining"},
+    {"date": "2026-02-22", "description": "HARBOR FREIGHT TOOLS36 FORT PIERCE FL", "amount": -41.69, "category": "Home Improvement"},
+    {"date": "2026-03-19", "description": "CAPITAL ONE MOBILE PYMT", "amount": 236.00, "category": "Payment"},
+    {"date": "2026-03-19", "description": "Returned Mobile ACH Payment - CONA", "amount": -236.00, "category": "Returned Payment"},
+    {"date": "2026-03-21", "description": "CAPITAL ONE MOBILE PYMT", "amount": 47.63, "category": "Payment"},
+    {"date": "2026-03-23", "description": "OLD TOWN WINE & SPIRIT KEY WEST FL", "amount": -39.36, "category": "Alcohol"},
+    {"date": "2026-03-26", "description": "CAPITAL ONE MOBILE PYMT", "amount": 119.00, "category": "Payment"}
+  ]
+}

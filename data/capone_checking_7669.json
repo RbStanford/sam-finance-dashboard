@@ -1,0 +1,33 @@
+{
+  "account": "Capital One 360 Checking x7669",
+  "type": "checking",
+  "apy": 0.17,
+  "period": "2026-02-01 to 2026-03-31",
+  "opening_balance": 0.00,
+  "closing_balance": 0.85,
+  "interest_earned": 0.01,
+  "transactions": [
+    {"date": "2026-03-04", "description": "Deposit from ALLY BANK P2P ROBIN STANFORD", "amount": 300.00, "category": "Transfer In"},
+    {"date": "2026-03-04", "description": "WALGREENS STORE FORT PIERCE FL", "amount": -38.51, "category": "Shopping"},
+    {"date": "2026-03-06", "description": "MIDWAYUSA COM 800 2243220 MO", "amount": -115.04, "category": "Shopping"},
+    {"date": "2026-03-06", "description": "CLAUDE AI SUBSCRIPTION", "amount": -20.00, "category": "Subscription"},
+    {"date": "2026-03-06", "description": "CIRCLE C LIQUORS FLAT PORT SAINT L FL", "amount": -21.89, "category": "Alcohol"},
+    {"date": "2026-03-07", "description": "PUBLIX 855 PORT ST LUCI FL", "amount": -17.26, "category": "Groceries"},
+    {"date": "2026-03-07", "description": "ANTHROPIC", "amount": -5.00, "category": "Subscription"},
+    {"date": "2026-03-08", "description": "TWILIO INC", "amount": -20.00, "category": "Subscription"},
+    {"date": "2026-03-09", "description": "NETFLIX COM", "amount": -27.46, "category": "Subscription"},
+    {"date": "2026-03-11", "description": "GOOGLE HBO MAX STREAM", "amount": -18.49, "category": "Subscription"},
+    {"date": "2026-03-18", "description": "Deposit from ALLY BANK P2P ROBIN STANFORD", "amount": 220.00, "category": "Transfer In"},
+    {"date": "2026-03-19", "description": "Withdrawal for $236 was Rejected", "amount": 0.00, "category": "Rejected"},
+    {"date": "2026-03-20", "description": "7-ELEVEN PORT SAINT LU FL", "amount": -7.50, "category": "Food & Coffee"},
+    {"date": "2026-03-20", "description": "7-ELEVEN PORT ST. LUCI FL", "amount": -14.49, "category": "Food & Coffee"},
+    {"date": "2026-03-21", "description": "BEALLS FT. PIERCE FL", "amount": -73.79, "category": "Shopping"},
+    {"date": "2026-03-21", "description": "PUBLIX SUPER MARKETS FORT PIERCE FL", "amount": -32.75, "category": "Groceries"},
+    {"date": "2026-03-21", "description": "PUBLIX 855 PORT ST LUCI FL", "amount": -21.92, "category": "Groceries"},
+    {"date": "2026-03-23", "description": "CAPITAL ONE MOBILE PMT", "amount": -47.63, "category": "CC Payment"},
+    {"date": "2026-03-23", "description": "PUBLIX 567 FT PIERCE FL", "amount": -18.43, "category": "Groceries"},
+    {"date": "2026-03-25", "description": "Deposit from ALLY BANK P2P ROBIN STANFORD", "amount": 100.00, "category": "Transfer In"},
+    {"date": "2026-03-27", "description": "CAPITAL ONE MOBILE PMT", "amount": -119.00, "category": "CC Payment"},
+    {"date": "2026-03-31", "description": "Monthly Interest Paid", "amount": 0.01, "category": "Interest"}
+  ]
+}
