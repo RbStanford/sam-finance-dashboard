@@ -1,0 +1,13 @@
+{
+  "custom_categories": {},
+  "bills": [
+    {"name": "Rent (1st half)", "amount": 675.00, "due_day": 5, "frequency": "monthly", "account": "PNC Checking x5157"},
+    {"name": "Rent (2nd half)", "amount": 675.00, "due_day": 15, "frequency": "monthly", "account": "PNC Checking x5157"},
+    {"name": "Portfolio Recovery", "amount": 94.00, "due_day": 1, "frequency": "monthly", "account": "PNC Checking x5157"},
+    {"name": "Capital One CC x8521", "amount": 25.00, "due_day": 21, "frequency": "monthly", "account": "CapOne CC x8521"},
+    {"name": "Progressive Insurance", "amount": 247.00, "due_day": 28, "frequency": "monthly", "account": "PNC Checking x5157"},
+    {"name": "Atlas Financial", "amount": 8.99, "due_day": 3, "frequency": "weekly", "account": "PNC Checking x5157"},
+    {"name": "Verizon Wireless", "amount": 130.00, "due_day": 10, "frequency": "monthly", "account": "PNC Checking x5157"}
+  ],
+  "user_labels": {}
+}

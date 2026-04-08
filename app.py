@@ -147,6 +147,11 @@ st.markdown("""
 # ── HELPERS ──────────────────────────────────────────────────────────────────
 def classify(desc, rm_category=""):
     """Classify transaction by description. Returns (category, status)."""
+    # Check custom categories first (user-defined overrides)
+    custom_cat, custom_status = get_custom_category(desc)
+    if custom_cat:
+        return (custom_cat, custom_status)
+
     d = desc.upper()
     rc = rm_category.upper()
 
@@ -243,10 +248,93 @@ def get_account_name(institution, acct_num):
     return ACCT_MAP.get((institution, acct_num), f"{institution} x{acct_num}")
 
 
-# ── DATA LOADING ─────────────────────────────────────────────────────────────
+# ── CONFIG + SESSION STATE ───────────────────────────────────────────────────
 DATA_DIR = Path(__file__).parent / "data"
 
 
+def load_config():
+    """Load persistent config (bills, custom categories, user labels)."""
+    config_path = DATA_DIR / "config.json"
+    if config_path.exists():
+        with open(config_path, encoding="utf-8") as f:
+            return json.load(f)
+    return {"custom_categories": {}, "bills": [], "user_labels": {}}
+
+
+def init_session_state():
+    """Initialize session state from config file."""
+    if "config_loaded" not in st.session_state:
+        cfg = load_config()
+        st.session_state.custom_categories = cfg.get("custom_categories", {})
+        st.session_state.bills = cfg.get("bills", [])
+        st.session_state.user_labels = cfg.get("user_labels", {})
+        st.session_state.config_loaded = True
+
+
+init_session_state()
+
+
+def get_custom_category(desc):
+    """Check if description matches a user-defined custom category."""
+    d = desc.upper()
+    for keyword, cat_info in st.session_state.custom_categories.items():
+        if keyword.upper() in d:
+            return cat_info.get("category"), cat_info.get("status", "watch")
+    # Check user_labels (exact description match)
+    if desc in st.session_state.user_labels:
+        info = st.session_state.user_labels[desc]
+        return info.get("category"), info.get("status", "watch")
+    return None, None
+
+
+def get_all_categories():
+    """Get all known categories including custom ones."""
+    base = sorted(set([
+        "Paycheck", "Income", "Transfer", "Rent", "Phone", "Insurance",
+        "Debt Payment", "Loan Payment", "CC Payment", "Bank Fees", "Payactiv",
+        "Buy Now Pay Later", "Coffee/Dunkin", "Food & Coffee", "Fast Food",
+        "Alcohol", "Dining Out", "Gaming", "Groceries", "Shopping: Amazon",
+        "Gas", "Rideshare", "Shopping", "Home Improvement", "Pharmacy",
+        "Zelle Sent", "Zelle Received", "Subscription", "Entertainment",
+        "Auto/Gas", "Other",
+    ]))
+    custom = set()
+    for info in st.session_state.custom_categories.values():
+        custom.add(info.get("category", ""))
+    for info in st.session_state.user_labels.values():
+        custom.add(info.get("category", ""))
+    return sorted(set(base) | custom - {""})
+
+
+def get_config_json():
+    """Export current session config as JSON string."""
+    cfg = {
+        "custom_categories": st.session_state.custom_categories,
+        "bills": st.session_state.bills,
+        "user_labels": st.session_state.user_labels,
+    }
+    return json.dumps(cfg, indent=2)
+
+
+def days_until_due(due_day, frequency="monthly"):
+    """Calculate days until a bill is due."""
+    today_local = datetime.now()
+    if frequency == "weekly":
+        # due_day = day of week (0=Mon, 6=Sun) or just return 7
+        return 7
+    # Monthly
+    current_month_due = today_local.replace(day=min(due_day, 28))
+    if current_month_due.date() >= today_local.date():
+        return (current_month_due - today_local).days
+    # Next month
+    if today_local.month == 12:
+        next_due = today_local.replace(year=today_local.year + 1, month=1, day=min(due_day, 28))
+    else:
+        next_due = today_local.replace(month=today_local.month + 1, day=min(due_day, 28))
+    return (next_due - today_local).days
+
+
+# ── DATA LOADING ─────────────────────────────────────────────────────────────
 @st.cache_data
 def load_rocket_money(path):
     """Load all transactions from a Rocket Money CSV export.
@@ -333,6 +421,29 @@ with st.sidebar:
         for acct, count in sorted(accounts.items(), key=lambda x: -x[1]):
             st.markdown(f"<span style='color:#e8eaf6;font-size:13px'>{acct}: **{count:,}**</span>", unsafe_allow_html=True)
         st.markdown(f"<br><span style='color:{MUTED};font-size:12px'>Total: **{len(txns):,}** transactions</span>", unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    # Config management
+    st.markdown(f"<span class='section-header'>Settings</span>", unsafe_allow_html=True)
+    config_upload = st.file_uploader("Upload config.json", type=["json"], key="config_upload")
+    if config_upload:
+        try:
+            cfg = json.loads(config_upload.read().decode("utf-8"))
+            st.session_state.custom_categories = cfg.get("custom_categories", {})
+            st.session_state.bills = cfg.get("bills", [])
+            st.session_state.user_labels = cfg.get("user_labels", {})
+            st.success("Config loaded!")
+        except Exception as e:
+            st.error(f"Bad config: {e}")
+
+    st.download_button(
+        "Download Config",
+        data=get_config_json(),
+        file_name="config.json",
+        mime="application/json",
+        help="Save your custom categories and bills. Drop this in data/ folder to persist.",
+    )
 
     st.markdown("---")
     st.markdown(f"<span style='color:{MUTED};font-size:11px'>Export from Rocket Money weekly for fresh data</span>", unsafe_allow_html=True)
@@ -472,6 +583,135 @@ ally_withdrawals_since_plan = ally_df[(ally_df["date"] >= pd.Timestamp(PLAN_STAR
 if not ally_withdrawals_since_plan.empty:
     leak = ally_withdrawals_since_plan["amount"].abs().sum()
     st.markdown(f'<div class="action-red">ALLY LEAK: ${leak:,.0f} withdrawn since plan start. BLACK HOLE RULE BROKEN.</div>', unsafe_allow_html=True)
+
+
+# ── BILL TRACKER ─────────────────────────────────────────────────────────────
+st.markdown("---")
+st.markdown(f"<span class='section-header'>Bill Tracker</span>", unsafe_allow_html=True)
+
+if st.session_state.bills:
+    # Sort by days until due
+    bill_rows = []
+    for bill in st.session_state.bills:
+        dtd = days_until_due(bill["due_day"], bill.get("frequency", "monthly"))
+        bill_rows.append({**bill, "days_left": dtd})
+    bill_rows.sort(key=lambda x: x["days_left"])
+
+    # Show bills in columns
+    for bill in bill_rows:
+        dtd = bill["days_left"]
+        if dtd <= 3:
+            color, icon = RED, "!!"
+        elif dtd <= 7:
+            color, icon = YELLOW, "!"
+        else:
+            color, icon = GREEN, ""
+
+        freq_label = "weekly" if bill.get("frequency") == "weekly" else f"due {bill['due_day']}th"
+
+        st.markdown(
+            f'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #2d3148">'
+            f'<span style="color:#e8eaf6;font-weight:600">{icon} {bill["name"]}</span>'
+            f'<span style="display:flex;gap:16px;align-items:center">'
+            f'<span style="color:{MUTED};font-size:12px">{freq_label}</span>'
+            f'<span style="color:{RED};font-weight:700">${bill["amount"]:,.2f}</span>'
+            f'<span style="color:{color};font-weight:800;font-size:16px;min-width:80px;text-align:right">{dtd} days</span>'
+            f'</span></div>',
+            unsafe_allow_html=True
+        )
+
+    # Total monthly bills
+    monthly_total = sum(b["amount"] for b in st.session_state.bills if b.get("frequency") != "weekly")
+    weekly_total = sum(b["amount"] for b in st.session_state.bills if b.get("frequency") == "weekly")
+    total_mo = monthly_total + (weekly_total * 4.33)
+    st.markdown(f'<div style="margin-top:12px;color:{MUTED};font-size:13px">Total fixed monthly: <strong style="color:{RED}">${total_mo:,.0f}/mo</strong></div>', unsafe_allow_html=True)
+
+# Add new bill
+with st.expander("Add / Edit Bills"):
+    col_b1, col_b2, col_b3, col_b4 = st.columns([3, 1, 1, 1])
+    with col_b1:
+        new_bill_name = st.text_input("Bill name", key="new_bill_name")
+    with col_b2:
+        new_bill_amount = st.number_input("Amount", min_value=0.0, step=1.0, key="new_bill_amount")
+    with col_b3:
+        new_bill_day = st.number_input("Due day", min_value=1, max_value=31, value=1, key="new_bill_day")
+    with col_b4:
+        new_bill_freq = st.selectbox("Frequency", ["monthly", "weekly"], key="new_bill_freq")
+
+    if st.button("Add Bill", key="add_bill_btn"):
+        if new_bill_name and new_bill_amount > 0:
+            st.session_state.bills.append({
+                "name": new_bill_name,
+                "amount": new_bill_amount,
+                "due_day": new_bill_day,
+                "frequency": new_bill_freq,
+                "account": "PNC Checking x5157",
+            })
+            st.success(f"Added: {new_bill_name}")
+            st.rerun()
+
+    # Remove bills
+    if st.session_state.bills:
+        remove_bill = st.selectbox(
+            "Remove a bill",
+            ["(none)"] + [b["name"] for b in st.session_state.bills],
+            key="remove_bill_select",
+        )
+        if remove_bill != "(none)" and st.button("Remove", key="remove_bill_btn"):
+            st.session_state.bills = [b for b in st.session_state.bills if b["name"] != remove_bill]
+            st.success(f"Removed: {remove_bill}")
+            st.rerun()
+
+
+# ── PAYCHECK PLANNER ─────────────────────────────────────────────────────────
+st.markdown("---")
+st.markdown(f"<span class='section-header'>Paycheck Planner -- What To Set Aside</span>", unsafe_allow_html=True)
+
+# Calculate what's due in the next 7 days (before next paycheck)
+upcoming_bills = []
+for bill in st.session_state.bills:
+    dtd = days_until_due(bill["due_day"], bill.get("frequency", "monthly"))
+    if dtd <= 7:
+        upcoming_bills.append({**bill, "days_left": dtd})
+
+upcoming_bills.sort(key=lambda x: x["days_left"])
+
+# Weekly auto-splits (always deducted from paycheck)
+auto_splits = [
+    ("Ally Savings (auto)", 100.00),
+    ("CapOne Checking (auto)", 46.16),
+]
+
+total_set_aside = sum(b["amount"] for b in upcoming_bills) + sum(a[1] for a in auto_splits)
+discretionary = WEEKLY_NET_PAY - total_set_aside
+
+c1, c2, c3 = st.columns(3)
+with c1:
+    st.markdown(f'<div class="metric-card"><div class="metric-label">WEEKLY PAY</div><div class="metric-green">${WEEKLY_NET_PAY:,.0f}</div></div>', unsafe_allow_html=True)
+with c2:
+    st.markdown(f'<div class="metric-card"><div class="metric-label">SET ASIDE</div><div class="metric-red">${total_set_aside:,.0f}</div></div>', unsafe_allow_html=True)
+with c3:
+    disc_color = GREEN if discretionary >= WEEKLY_SPENDING_CAP else (YELLOW if discretionary > 0 else RED)
+    st.markdown(f'<div class="metric-card"><div class="metric-label">LEFT TO SPEND</div><div style="color:{disc_color};font-size:28px;font-weight:800">${discretionary:,.0f}</div></div>', unsafe_allow_html=True)
+
+# Breakdown
+st.markdown("<br>", unsafe_allow_html=True)
+st.markdown(f"<span style='color:{MUTED};font-size:12px;letter-spacing:1px'>BREAKDOWN FOR THIS WEEK</span>", unsafe_allow_html=True)
+
+for name, amt in auto_splits:
+    st.markdown(f'<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #2d3148"><span style="color:{MUTED}">{name}</span><span style="color:{RED};font-weight:600">${amt:,.2f}</span></div>', unsafe_allow_html=True)
+
+if upcoming_bills:
+    for bill in upcoming_bills:
+        st.markdown(f'<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #2d3148"><span style="color:#e8eaf6">{bill["name"]} <span style="color:{YELLOW};font-size:11px">({bill["days_left"]}d)</span></span><span style="color:{RED};font-weight:600">${bill["amount"]:,.2f}</span></div>', unsafe_allow_html=True)
+else:
+    st.markdown(f'<div style="color:{GREEN};padding:4px 0">No bills due before next paycheck</div>', unsafe_allow_html=True)
+
+st.markdown(f'<div style="display:flex;justify-content:space-between;padding:8px 0;margin-top:4px"><span style="color:#e8eaf6;font-weight:800">TOTAL SET ASIDE</span><span style="color:{RED};font-weight:800;font-size:16px">${total_set_aside:,.2f}</span></div>', unsafe_allow_html=True)
+
+if discretionary < WEEKLY_SPENDING_CAP:
+    gap = WEEKLY_SPENDING_CAP - discretionary
+    st.markdown(f'<div class="action-yellow">Your $550 cap is tight this week -- only ${discretionary:,.0f} available after bills</div>', unsafe_allow_html=True)
 
 
 # ── ALL ACCOUNTS OVERVIEW ────────────────────────────────────────────────────
@@ -638,6 +878,109 @@ if subs_found:
             f'<span style="color:#e8eaf6">{name}{acct_badge}</span>'
             f'<span style="color:{RED};font-weight:600">~${info["monthly"]:,.2f}/mo</span></div>',
             unsafe_allow_html=True)
+
+
+# ── FLAG & FIX: UNCATEGORIZED TRANSACTIONS ──────────────────────────────────
+st.markdown("---")
+st.markdown(f"<span class='section-header'>Flag & Fix -- Uncategorized Spending</span>", unsafe_allow_html=True)
+
+# Find "Other" category transactions from last 90 days
+other_txns = df[
+    (df["category"] == "Other") &
+    (df["amount"] < 0) &
+    (df["date"] >= pd.Timestamp(today - timedelta(days=90)))
+].sort_values("date", ascending=False)
+
+if not other_txns.empty:
+    other_count = len(other_txns)
+    other_total = other_txns["amount"].abs().sum()
+    st.markdown(
+        f'<div class="action-yellow">{other_count} uncategorized transactions totaling ${other_total:,.2f} in the last 90 days</div>',
+        unsafe_allow_html=True
+    )
+
+    # Get all available categories for dropdown
+    all_cats = get_all_categories()
+    status_options = ["watch", "stop", "good", "fixed"]
+
+    with st.expander(f"Categorize {other_count} transactions", expanded=False):
+        # Show up to 20 uncategorized transactions for labeling
+        for idx, (_, row) in enumerate(other_txns.head(20).iterrows()):
+            desc_short = row["desc"][:60]
+            amt = abs(row["amount"])
+            dt = row["date"].strftime("%m/%d")
+
+            st.markdown(
+                f'<div style="color:#e8eaf6;font-size:13px;padding:4px 0">'
+                f'<strong>{dt}</strong> | ${amt:,.2f} | {desc_short}'
+                f'</div>', unsafe_allow_html=True
+            )
+
+            col_cat, col_status, col_save = st.columns([3, 1, 1])
+            with col_cat:
+                # Dropdown with existing categories + option to type new one
+                selected_cat = st.selectbox(
+                    "Category",
+                    ["(skip)"] + all_cats + ["-- New Category --"],
+                    key=f"cat_{idx}",
+                    label_visibility="collapsed",
+                )
+            with col_status:
+                selected_status = st.selectbox(
+                    "Status",
+                    status_options,
+                    key=f"status_{idx}",
+                    label_visibility="collapsed",
+                )
+            with col_save:
+                if st.button("Save", key=f"save_{idx}"):
+                    cat_to_save = selected_cat
+                    if selected_cat == "-- New Category --":
+                        # They need to type the new category name
+                        st.warning("Type new category below first")
+                    elif selected_cat != "(skip)":
+                        # Extract a keyword from the description for future matching
+                        # Use the first meaningful word (skip common prefixes)
+                        words = row["desc"].upper().split()
+                        keyword = words[0] if words else row["desc"].upper()
+                        # Skip generic prefixes
+                        for w in words:
+                            if w not in ("RECURRING", "DEBIT", "CARD", "PURCHASE", "VIS", "ACH", "WEB", "POS", "PIN"):
+                                keyword = w
+                                break
+
+                        st.session_state.custom_categories[keyword] = {
+                            "category": cat_to_save,
+                            "status": selected_status,
+                        }
+                        # Also save exact description label
+                        st.session_state.user_labels[row["desc"]] = {
+                            "category": cat_to_save,
+                            "status": selected_status,
+                        }
+                        st.success(f"Saved: '{keyword}' -> {cat_to_save}")
+                        st.rerun()
+
+        # New category input
+        st.markdown("---")
+        col_new1, col_new2 = st.columns([2, 1])
+        with col_new1:
+            new_cat_name = st.text_input("Create new category", key="new_cat_input", placeholder="e.g., Pet Supplies")
+        with col_new2:
+            new_cat_status = st.selectbox("Status", status_options, key="new_cat_status_input")
+        if new_cat_name:
+            st.markdown(f'<div style="color:{GREEN};font-size:12px">New category "{new_cat_name}" available in dropdowns above. Select it and click Save.</div>', unsafe_allow_html=True)
+            if new_cat_name not in all_cats:
+                # Temporarily add to session for the dropdown to pick up on rerun
+                st.session_state.custom_categories[f"__TEMP_{new_cat_name}"] = {
+                    "category": new_cat_name,
+                    "status": new_cat_status,
+                }
+
+        if other_count > 20:
+            st.markdown(f'<div style="color:{MUTED};font-size:12px">Showing 20 of {other_count}. Categorize these and more will appear.</div>', unsafe_allow_html=True)
+else:
+    st.markdown(f'<div class="action-green">All transactions categorized -- nice work</div>', unsafe_allow_html=True)
 
 
 # ── RENT STATUS ──────────────────────────────────────────────────────────────
